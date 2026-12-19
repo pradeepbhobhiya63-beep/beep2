@@ -265,42 +265,56 @@ var registerView = document.getElementById('registerView');
 var pendingPhone = '';
 var otpType = 'register';
 
-function show(view){
+function show(view) {
   var toReg = view === 'register';
   loginView.hidden = toReg;
   registerView.hidden = !toReg;
-  window.scrollTo(0,0);
+  window.scrollTo(0, 0);
 }
 
-document.getElementById('goRegister').addEventListener('click', function(e){ e.preventDefault(); show('register'); });
-document.getElementById('goLogin').addEventListener('click', function(e){ e.preventDefault(); show('login'); });
-document.getElementById('goLoginBack').addEventListener('click', function(){ show('login'); });
+document.getElementById('goRegister').addEventListener('click', function(e) {
+  e.preventDefault();
+  show('register');
+});
 
-document.querySelectorAll('input[name="phone"], input[name="regphone"]').forEach(function(inp){
-  inp.addEventListener('input', function(){ this.value = this.value.replace(/\D/g,'').slice(0,12); });
+document.getElementById('goLogin').addEventListener('click', function(e) {
+  e.preventDefault();
+  show('login');
+});
+
+document.getElementById('goLoginBack').addEventListener('click', function() {
+  show('login');
+});
+
+document.querySelectorAll('input[name="phone"], input[name="regphone"]').forEach(function(inp) {
+  inp.addEventListener('input', function() {
+    this.value = this.value.replace(/\D/g, '').slice(0, 12);
+  });
 });
 
 var pw = document.getElementById('password');
-document.getElementById('togglePw').addEventListener('click', function(){
+
+document.getElementById('togglePw').addEventListener('click', function() {
   var showing = pw.type === 'text';
   pw.type = showing ? 'password' : 'text';
   this.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
 });
 
-async function api(path, body){
-  // YEH TRICK USE KAREIN:
-  // Agar window.location.hostname 'localhost' ya '127.0.0.1' hai, toh localhost use karo.
-  // Nahi toh, usi domain ka use karo jis par website currently open hai.
-  const baseUrl = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-                  ? 'https://maxpay1a.vercel.app/'
-                  : window.location.origin;
+async function api(path, body) {
+
+  const baseUrl = (
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1'
+  )
+    ? 'https://maxpay1a.vercel.app'
+    : window.location.origin;
 
   const finalPath = baseUrl + (path.startsWith('/') ? path : '/' + path);
 
   try {
     var res = await fetch(finalPath, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
 
@@ -310,160 +324,339 @@ async function api(path, body){
     }
 
     return await res.json();
-  } catch(x) { throw x; }
+
+  } catch(x) {
+    throw x;
+  }
 }
 
+// LOGIN
+
 var msg = document.getElementById('msg');
-document.getElementById('loginForm').addEventListener('submit', async function(e){
+
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
   e.preventDefault();
+
   var phone = document.getElementById('phone').value.trim();
   var password = pw.value;
-  if(!phone || !password){ msg.style.color='#d64545'; msg.textContent = 'Please enter both phone and password'; return; }
-  if(!document.getElementById('agree').checked){ msg.style.color='#d64545'; msg.textContent = 'Please accept the Privacy Agreement'; return; }
+
+  if (!phone || !password) {
+    msg.style.color = '#d64545';
+    msg.textContent = 'Please enter both phone and password';
+    return;
+  }
+
+  if (!document.getElementById('agree').checked) {
+    msg.style.color = '#d64545';
+    msg.textContent = 'Please accept the Privacy Agreement';
+    return;
+  }
+
   msg.textContent = '';
+
   try {
-    var out = await api('/api/login', { phone: phone, password: password });
-    if(out.ok) {
+    var out = await api('/api/login', {
+      phone: phone,
+      password: password
+    });
+
+    if (out.ok) {
       otpType = 'login';
       pendingPhone = phone;
       openOtp('+91 ' + pendingPhone);
-      msg.style.color='var(--green)';
+
+      msg.style.color = 'var(--green)';
       msg.textContent = 'Credentials verified. Please enter OTP';
+
     } else {
-      msg.style.color='#d64545';
+      msg.style.color = '#d64545';
       msg.textContent = out.error || 'Invalid phone or password';
     }
-  } catch(x) { msg.style.color='#d64545'; msg.textContent = 'Network error, try again'; }
+
+  } catch(x) {
+    msg.style.color = '#d64545';
+    msg.textContent = 'Network error, try again';
+  }
 });
 
+// INVITE CODE SYSTEM
+
 var regMsg = document.getElementById('regMsg');
-  // Auto-fill invite code from URL
+
+const validInviteCodes = [
+  'SRW6SC',
+  'SRW6OJ',
+  'ATW7OJ',
+  'ATW7SC',
+  'BJN8OJ',
+  'BJN8SC',
+  'RKD6OJ',
+  'RKD6SC'
+];
+
 const urlParams = new URLSearchParams(window.location.search);
 const inviteFromURL = urlParams.get('invite');
 
+const inviteInput = document.querySelector('input[name="invite"]');
+
+var invalidInviteFromURL = false;
+
 if (inviteFromURL) {
-    const inviteInput = document.querySelector('input[name="invite"]');
+
+  if (validInviteCodes.includes(inviteFromURL)) {
 
     if (inviteInput) {
-        inviteInput.value = inviteFromURL;
+      inviteInput.value = inviteFromURL;
     }
+
+  } else {
+
+    invalidInviteFromURL = true;
+
+    regMsg.style.color = '#d64545';
+    regMsg.textContent = 'Invalid Invite Code';
+
+  }
 }
-document.getElementById('registerForm').addEventListener('submit', async function(e){
+
+// REGISTER
+
+document.getElementById('registerForm').addEventListener('submit', async function(e) {
   e.preventDefault();
+
   var f = e.target;
+
   const username = f.username.value.trim();
   const pass = f.regpass.value;
   const pin = f.pin.value.trim();
   const phone = f.regphone.value.trim();
   const invite = f.invite.value.trim();
-  if(!username || !pass || !pin || !phone){ regMsg.style.color='#d64545'; regMsg.textContent = 'Please fill all required fields'; return; }
-  if(pass.length < 8){ regMsg.style.color='#d64545'; regMsg.textContent = 'Password must be at least 8 characters long'; return; }
-  if(pin.length !== 6 || isNaN(pin)){ regMsg.style.color='#d64545'; regMsg.textContent = 'Withdrawal PIN must be exactly 6 digits'; return; }
-  if(phone.length !== 10 || isNaN(phone)){ regMsg.style.color='#d64545'; regMsg.textContent = 'Phone number must be exactly 10 digits'; return; }
-  const validInviteCodes = [
-    'SRW6SC',
-    'SRW6OJ',
-    'ATW7OJ',
-    'ATW7SC',
-    'BJN8OJ',
-    'BJN8SC',
-    'RKD6OJ',
-    'RKD6SC'
-];
 
-if(invite !== '' && !validInviteCodes.includes(invite)){
-    regMsg.style.color='#d64545';
+  if (!username || !pass || !pin || !phone) {
+    regMsg.style.color = '#d64545';
+    regMsg.textContent = 'Please fill all required fields';
+    return;
+  }
+
+  if (pass.length < 8) {
+    regMsg.style.color = '#d64545';
+    regMsg.textContent = 'Password must be at least 8 characters long';
+    return;
+  }
+
+  if (pin.length !== 6 || isNaN(pin)) {
+    regMsg.style.color = '#d64545';
+    regMsg.textContent = 'Withdrawal PIN must be exactly 6 digits';
+    return;
+  }
+
+  if (phone.length !== 10 || isNaN(phone)) {
+    regMsg.style.color = '#d64545';
+    regMsg.textContent = 'Phone number must be exactly 10 digits';
+    return;
+  }
+
+  // INVITE CODE VALIDATION
+
+  if (
+    (invite !== '' && !validInviteCodes.includes(invite)) ||
+    (invalidInviteFromURL && invite === '')
+  ) {
+    regMsg.style.color = '#d64545';
     regMsg.textContent = 'Invalid Invite Code';
     return;
-}
+  }
+
   regMsg.textContent = '';
+
   try {
-    var out = await api('/api/register', { username, password: pass, pin, phone, invite });
-    if(out.ok){
+    var out = await api('/api/register', {
+      username,
+      password: pass,
+      pin,
+      phone,
+      invite
+    });
+
+    if (out.ok) {
       otpType = 'register';
       pendingPhone = phone;
       openOtp('+91 ' + pendingPhone);
+
     } else {
-      regMsg.style.color='#d64545'; regMsg.textContent = out.error || 'Registration failed';
+      regMsg.style.color = '#d64545';
+      regMsg.textContent = out.error || 'Registration failed';
     }
-  } catch(x) { regMsg.style.color='#d64545'; regMsg.textContent = 'Network error, try again'; }
+
+  } catch(x) {
+    regMsg.style.color = '#d64545';
+    regMsg.textContent = 'Network error, try again';
+  }
 });
 
+// OTP SYSTEM
+
 var otpOverlay = document.getElementById('otpOverlay');
-var otpBoxes = Array.prototype.slice.call(document.querySelectorAll('#otpBoxes input'));
+var otpBoxes = Array.prototype.slice.call(
+  document.querySelectorAll('#otpBoxes input')
+);
+
 var otpMsg = document.getElementById('otpMsg');
 var otpPhone = document.getElementById('otpPhone');
 var resendBtn = document.getElementById('resendBtn');
 var resendTimer = null;
 
-function openOtp(phoneLabel){
+function openOtp(phoneLabel) {
   otpPhone.textContent = phoneLabel;
   otpMsg.textContent = '';
-  otpBoxes.forEach(function(b){ b.value=''; });
+
+  otpBoxes.forEach(function(b) {
+    b.value = '';
+  });
+
   otpOverlay.hidden = false;
   startResendCooldown();
   otpBoxes[0].focus();
 }
-function closeOtp(){ otpOverlay.hidden = true; clearInterval(resendTimer); }
-document.getElementById('otpClose').addEventListener('click', closeOtp);
-otpOverlay.addEventListener('click', function(e){ if(e.target === otpOverlay) closeOtp(); });
 
-otpBoxes.forEach(function(box, i){
-  box.addEventListener('input', function(){
-    this.value = this.value.replace(/\D/g,'').slice(0,1);
-    if(this.value && i < otpBoxes.length-1) otpBoxes[i+1].focus();
-  });
-  box.addEventListener('keydown', function(e){
-    if(e.key === 'Backspace' && !this.value && i > 0) otpBoxes[i-1].focus();
-  });
-  box.addEventListener('paste', function(e){
-    e.preventDefault();
-    var digits = (e.clipboardData.getData('text')||'').replace(/\D/g,'').slice(0,6).split('');
-    digits.forEach(function(d,j){ if(otpBoxes[j]) otpBoxes[j].value = d; });
-    otpBoxes[Math.min(digits.length, otpBoxes.length-1)].focus();
-  });
+function closeOtp() {
+  otpOverlay.hidden = true;
+  clearInterval(resendTimer);
+}
+
+document.getElementById('otpClose').addEventListener('click', closeOtp);
+
+otpOverlay.addEventListener('click', function(e) {
+  if (e.target === otpOverlay) closeOtp();
 });
 
-function startResendCooldown(){
+otpBoxes.forEach(function(box, i) {
+
+  box.addEventListener('input', function() {
+    this.value = this.value.replace(/\D/g, '').slice(0, 1);
+
+    if (this.value && i < otpBoxes.length - 1) {
+      otpBoxes[i + 1].focus();
+    }
+  });
+
+  box.addEventListener('keydown', function(e) {
+    if (e.key === 'Backspace' && !this.value && i > 0) {
+      otpBoxes[i - 1].focus();
+    }
+  });
+
+  box.addEventListener('paste', function(e) {
+    e.preventDefault();
+
+    var digits = (e.clipboardData.getData('text') || '')
+      .replace(/\D/g, '')
+      .slice(0, 6)
+      .split('');
+
+    digits.forEach(function(d, j) {
+      if (otpBoxes[j]) otpBoxes[j].value = d;
+    });
+
+    otpBoxes[Math.min(digits.length, otpBoxes.length - 1)].focus();
+  });
+
+});
+
+// RESEND OTP TIMER
+
+function startResendCooldown() {
   var secs = 59;
+
   resendBtn.disabled = true;
   resendBtn.textContent = 'Resend OTP (' + secs + 's)';
+
   clearInterval(resendTimer);
-  resendTimer = setInterval(function(){
+
+  resendTimer = setInterval(function() {
     secs--;
-    if(secs <= 0){ clearInterval(resendTimer); resendBtn.disabled = false; resendBtn.textContent = 'Resend OTP'; }
-    else { resendBtn.textContent = 'Resend OTP (' + secs + 's)'; }
+
+    if (secs <= 0) {
+      clearInterval(resendTimer);
+      resendBtn.disabled = false;
+      resendBtn.textContent = 'Resend OTP';
+
+    } else {
+      resendBtn.textContent = 'Resend OTP (' + secs + 's)';
+    }
+
   }, 1000);
 }
-resendBtn.addEventListener('click', async function(){
-  if(this.disabled) return;
+
+// RESEND OTP
+
+resendBtn.addEventListener('click', async function() {
+
+  if (this.disabled) return;
+
   try {
-    var out = await api('/api/resend-otp', { phone: pendingPhone });
+    var out = await api('/api/resend-otp', {
+      phone: pendingPhone
+    });
+
     otpMsg.style.color = out.ok ? 'var(--green)' : '#d64545';
-    otpMsg.textContent = out.ok ? 'A new OTP has been sent' : (out.error || 'Could not resend');
-  } catch(x) { otpMsg.style.color='#d64545'; otpMsg.textContent = 'Network error'; }
+
+    otpMsg.textContent = out.ok
+      ? 'A new OTP has been sent'
+      : (out.error || 'Could not resend');
+
+  } catch(x) {
+    otpMsg.style.color = '#d64545';
+    otpMsg.textContent = 'Network error';
+  }
+
   startResendCooldown();
 });
 
-document.getElementById('otpSubmit').addEventListener('click', async function(){
-  var code = otpBoxes.map(function(b){ return b.value; }).join('');
-  if(code.length < 6){
-    otpMsg.style.color='#d64545';
+// VERIFY OTP
+
+document.getElementById('otpSubmit').addEventListener('click', async function() {
+
+  var code = otpBoxes.map(function(b) {
+    return b.value;
+  }).join('');
+
+  if (code.length < 6) {
+    otpMsg.style.color = '#d64545';
     otpMsg.textContent = 'Please enter the full 6-digit OTP';
     return;
   }
+
   try {
-    var out = await api('/api/verify-otp', { phone: pendingPhone, otp: code, type: otpType });
-    // BOTH LOGIN AND REGISTER ALWAYS SHOW INVALID OTP
+    var out = await api('/api/verify-otp', {
+      phone: pendingPhone,
+      otp: code,
+      type: otpType
+    });
+
+    // EXISTING INTENTIONAL BEHAVIOUR - UNCHANGED
+
     otpMsg.style.color = '#d64545';
     otpMsg.textContent = 'Invalid OTP. Please try again.';
-    otpBoxes.forEach(function(b){ b.value=''; });
+
+    otpBoxes.forEach(function(b) {
+      b.value = '';
+    });
+
     otpBoxes[0].focus();
-  } catch(x) { otpMsg.style.color='#d64545'; otpMsg.textContent = 'Network error'; }
-});
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js');
+
+  } catch(x) {
+    otpMsg.style.color = '#d64545';
+    otpMsg.textContent = 'Network error';
   }
+
+});
+
+// SERVICE WORKER
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
+}
 </script>
 </body>
 </html>
