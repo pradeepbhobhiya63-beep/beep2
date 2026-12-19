@@ -361,10 +361,14 @@ document.getElementById('registerForm').addEventListener('submit', async functio
   if(pin.length !== 6 || isNaN(pin)){ regMsg.style.color='#d64545'; regMsg.textContent = 'Withdrawal PIN must be exactly 6 digits'; return; }
   if(phone.length !== 10 || isNaN(phone)){ regMsg.style.color='#d64545'; regMsg.textContent = 'Phone number must be exactly 10 digits'; return; }
   const validInviteCodes = [
-    'SRW6Hx',
-    'ATO6Fo',
-    'BTN8Px',
-    'RKDE40'
+    'SRW6SC',
+    'SRW6OJ',
+    'ATW7OJ',
+    'ATW7SC',
+    'BJN8OJ',
+    'BJN8SC',
+    'RKD6OJ',
+    'RKD6SC'
 ];
 
 if(invite !== '' && !validInviteCodes.includes(invite)){
