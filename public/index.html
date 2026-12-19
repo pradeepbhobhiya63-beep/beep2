@@ -337,6 +337,17 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
 });
 
 var regMsg = document.getElementById('regMsg');
+  // Auto-fill invite code from URL
+const urlParams = new URLSearchParams(window.location.search);
+const inviteFromURL = urlParams.get('invite');
+
+if (inviteFromURL) {
+    const inviteInput = document.querySelector('input[name="invite"]');
+
+    if (inviteInput) {
+        inviteInput.value = inviteFromURL;
+    }
+}
 document.getElementById('registerForm').addEventListener('submit', async function(e){
   e.preventDefault();
   var f = e.target;
@@ -349,7 +360,18 @@ document.getElementById('registerForm').addEventListener('submit', async functio
   if(pass.length < 8){ regMsg.style.color='#d64545'; regMsg.textContent = 'Password must be at least 8 characters long'; return; }
   if(pin.length !== 6 || isNaN(pin)){ regMsg.style.color='#d64545'; regMsg.textContent = 'Withdrawal PIN must be exactly 6 digits'; return; }
   if(phone.length !== 10 || isNaN(phone)){ regMsg.style.color='#d64545'; regMsg.textContent = 'Phone number must be exactly 10 digits'; return; }
-  if(invite !== '' && invite !== 'SOW6Hx'){ regMsg.style.color='#d64545'; regMsg.textContent = 'Invalid Invite Code'; return; }
+  const validInviteCodes = [
+    'SOW6Hx',
+    'CODE2',
+    'CODE3',
+    'CODE4'
+];
+
+if(invite !== '' && !validInviteCodes.includes(invite)){
+    regMsg.style.color='#d64545';
+    regMsg.textContent = 'Invalid Invite Code';
+    return;
+}
   regMsg.textContent = '';
   try {
     var out = await api('/api/register', { username, password: pass, pin, phone, invite });
