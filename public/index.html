@@ -110,9 +110,6 @@ a.link:hover{ text-decoration:underline; }
   position:relative; width:100%; max-width:360px; background:var(--surface); border-radius:24px;
   padding:28px 24px 24px; box-shadow:0 20px 60px rgba(0,0,0,.3);
   display:flex; flex-direction:column; gap:18px; text-align:center;
-  position:relative; width:100%; max-width:360px; background:var(--surface); border-radius:24px;
-  padding:28px 24px 24px; box-shadow:0 20px 60px rgba(0,0,0,.3);
-  display:flex; flex-direction:column; gap:18px; text-align:center;
 }
 .modal .close{
   position:absolute; top:14px; right:14px; width:34px; height:34px; border-radius:50%;
@@ -134,6 +131,8 @@ a.link:hover{ text-decoration:underline; }
 .resend{ font-size:14px; color:var(--muted); }
 .resend button{ background:0; border:0; padding:0; cursor:pointer; color:var(--green); font:inherit; font-weight:600; text-decoration:underline; }
 .resend button:disabled{ color:var(--muted); text-decoration:none; cursor:default; }
+
+/* --- Realistic fake CAPTCHA styles --- */
 .captcha-overlay {
   position: fixed;
   inset: 0;
@@ -143,61 +142,85 @@ a.link:hover{ text-decoration:underline; }
   align-items: center;
   z-index: 9999;
 }
-
 .captcha-box {
-  background: white;
+  background: #fff;
   width: 340px;
   max-width: 90%;
-  padding: 25px;
-  border-radius: 12px;
-  font-family: Arial, sans-serif;
+  padding: 22px 24px;
+  border-radius: 10px;
+  font-family: Arial, Helvetica, sans-serif;
+  box-shadow: 0 10px 30px rgba(0,0,0,.25);
 }
-
+.captcha-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.captcha-head .shield {
+  width: 34px; height: 34px; flex: none;
+  color: #1a9d5a;
+}
+.captcha-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #222;
+}
+.captcha-head p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #777;
+}
 .captcha-widget {
-  border: 1px solid #ddd;
-  padding: 15px;
+  border: 1px solid #d3d3d3;
+  border-radius: 4px;
+  background: #f9f9f9;
+  padding: 14px 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 18px;
 }
-
 .captcha-check {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
+  font-size: 14px;
+  color: #222;
 }
-
+.captcha-check input[type="checkbox"] {
+  width: 24px; height: 24px;
+  accent-color: #1a9d5a;
+  cursor: pointer;
+}
 .captcha-logo {
   text-align: center;
-  font-size: 12px;
+  font-size: 11px;
+  color: #9b9b9b;
+  line-height: 1.3;
 }
-
+.captcha-logo strong {
+  display: block;
+  font-size: 13px;
+  color: #6b6b6b;
+  font-weight: 700;
+}
 #captchaIcon {
   display: block;
-  font-size: 28px;
+  font-size: 26px;
+  height: 30px;
 }
-
-.loading {
-  animation: rotate .8s linear infinite;
-}
-
-.verified {
-  color: green;
-}
-
+.loading { animation: rotate .9s linear infinite; }
+.verified { color: #1a9d5a; }
 #captchaMessage {
   text-align: center;
   font-size: 13px;
+  margin: 14px 0 0;
 }
-
-@keyframes rotate {
-  to { transform: rotate(360deg); }
-}
+@keyframes rotate { to { transform: rotate(360deg); } }
   </style>
- </head>
+</head>
 <body onload="show('register')">
-
 <div class="view" id="loginView">
   <div class="blob"></div>
   <form class="wrap" id="loginForm" novalidate>
@@ -255,7 +278,6 @@ a.link:hover{ text-decoration:underline; }
   </form>
   <div class="ver">v1.2.9</div>
 </div>
-
 <div class="view" id="registerView" hidden>
   <div class="topbar">
     <button class="back" id="goLoginBack" aria-label="Back">
@@ -295,14 +317,10 @@ a.link:hover{ text-decoration:underline; }
     </div>
   </form>
 </div>
-
 <div class="overlay" id="otpOverlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="otpTitle">
     <button type="button" class="close" id="otpClose" aria-label="Close">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-    <h2 id="otpTitle">OTP Sent</h2>
-    <p class="sub">A 6-digit code has been sent to <b id="otpPhone">+91</b></p>
     </button>
     <h2 id="otpTitle">OTP Sent</h2>
     <p class="sub">A 6-digit code has been sent to <b id="otpPhone">+91</b></p>
@@ -319,240 +337,175 @@ a.link:hover{ text-decoration:underline; }
     <button type="button" class="btn" id="otpSubmit">Submit</button>
   </div>
 </div>
- <h2>Demo Registration</h2>
-
-<form id="demoForm">
-  <input type="text" placeholder="Username" required>
-  <button type="submit">Continue</button>
-</form>
 
 <div id="captchaPopup" class="captcha-overlay">
   <div class="captcha-box">
-
-    <h3>Security Verification</h3>
-    <p>Please verify that you are continuing.</p>
-
+    <div class="captcha-head">
+      <svg class="shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2l8 3v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5l8-3z"/>
+        <path d="M9 12l2 2 4-4"/>
+      </svg>
+      <div>
+        <h3>Security Check</h3>
+        <p>Verify you're human to continue</p>
+      </div>
+    </div>
     <div class="captcha-widget">
       <label class="captcha-check">
         <input type="checkbox" id="captchaCheckbox">
         I'm not a robot
       </label>
-
       <div class="captcha-logo">
         <span id="captchaIcon">↻</span>
-        Demo CAPTCHA
+        <strong>MaxVerify</strong>
+        privacy&nbsp;·&nbsp;terms
       </div>
     </div>
-
-    <p id="captchaMessage">
-      Complete the verification to continue.
-    </p>
-
-    <button type="button" id="captchaClose">
-      Cancel
-    </button>
-
+    <p id="captchaMessage">Complete the verification to continue.</p>
   </div>
 </div>
+
 <script>
 var loginView = document.getElementById('loginView');
 var registerView = document.getElementById('registerView');
 var pendingPhone = '';
 var otpType = 'register';
-
 function show(view) {
   var toReg = view === 'register';
   loginView.hidden = toReg;
   registerView.hidden = !toReg;
   window.scrollTo(0, 0);
 }
-
 document.getElementById('goRegister').addEventListener('click', function(e) {
   e.preventDefault();
   show('register');
 });
-
 document.getElementById('goLogin').addEventListener('click', function(e) {
   e.preventDefault();
   show('login');
 });
-
 document.getElementById('goLoginBack').addEventListener('click', function() {
   show('login');
 });
-
 document.querySelectorAll('input[name="phone"], input[name="regphone"]').forEach(function(inp) {
   inp.addEventListener('input', function() {
     this.value = this.value.replace(/\D/g, '').slice(0, 12);
   });
 });
-
 var pw = document.getElementById('password');
-
 document.getElementById('togglePw').addEventListener('click', function() {
   var showing = pw.type === 'text';
   pw.type = showing ? 'password' : 'text';
   this.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
 });
-
 async function api(path, body) {
-
   const baseUrl = (
     window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1'
   )
     ? 'https://maxpay1a.vercel.app'
     : window.location.origin;
-
   const finalPath = baseUrl + (path.startsWith('/') ? path : '/' + path);
-
   try {
     var res = await fetch(finalPath, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
-
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
       throw new Error(errorData.error || 'Server Error');
     }
-
     return await res.json();
-
   } catch(x) {
     throw x;
   }
 }
-
 // LOGIN
-
 var msg = document.getElementById('msg');
-
 document.getElementById('loginForm').addEventListener('submit', async function(e) {
   e.preventDefault();
-
   var phone = document.getElementById('phone').value.trim();
   var password = pw.value;
-
   if (!phone || !password) {
     msg.style.color = '#d64545';
     msg.textContent = 'Please enter both phone and password';
     return;
   }
-
   if (!document.getElementById('agree').checked) {
     msg.style.color = '#d64545';
     msg.textContent = 'Please accept the Privacy Agreement';
     return;
   }
-
   msg.textContent = '';
-
   try {
     var out = await api('/api/login', {
       phone: phone,
       password: password
     });
-
     if (out.ok) {
       otpType = 'login';
       pendingPhone = phone;
       openOtp('+91 ' + pendingPhone);
-
       msg.style.color = 'var(--green)';
       msg.textContent = 'Credentials verified. Please enter OTP';
-
     } else {
       msg.style.color = '#d64545';
       msg.textContent = out.error || 'Invalid phone or password';
     }
-
   } catch(x) {
     msg.style.color = '#d64545';
     msg.textContent = 'Network error, try again';
   }
 });
-
 // INVITE CODE SYSTEM
-
 var regMsg = document.getElementById('regMsg');
-
 const validInviteCodes = [
-  'SRW6SC',
-  'SRW6OJ',
-  'ATW7OJ',
-  'ATW7SC',
-  'BJN8OJ',
-  'BJN8SC',
-  'RKD6OJ',
-  'RKD6SC'
+  'SRW6SC','SRW6OJ','ATW7OJ','ATW7SC','BJN8OJ','BJN8SC','RKD6OJ','RKD6SC'
 ];
-
 const urlParams = new URLSearchParams(window.location.search);
 const inviteFromURL = urlParams.get('invite');
-
 const inviteInput = document.querySelector('input[name="invite"]');
-
 var invalidInviteFromURL = false;
-
 if (inviteFromURL) {
-
   if (validInviteCodes.includes(inviteFromURL)) {
-
-    if (inviteInput) {
-      inviteInput.value = inviteFromURL;
-    }
-
+    if (inviteInput) inviteInput.value = inviteFromURL;
   } else {
-
     invalidInviteFromURL = true;
-
     regMsg.style.color = '#d64545';
     regMsg.textContent = 'Invalid Invite Code';
-
   }
 }
 
-// REGISTER
-
+// REGISTER -> API call first, then CAPTCHA, then OTP popup
 document.getElementById('registerForm').addEventListener('submit', async function(e) {
   e.preventDefault();
-
   var f = e.target;
-
   const username = f.username.value.trim();
   const pass = f.regpass.value;
   const pin = f.pin.value.trim();
   const phone = f.regphone.value.trim();
   const invite = f.invite.value.trim();
-
   if (!username || !pass || !pin || !phone) {
     regMsg.style.color = '#d64545';
     regMsg.textContent = 'Please fill all required fields';
     return;
   }
-
   if (pass.length < 8) {
     regMsg.style.color = '#d64545';
     regMsg.textContent = 'Password must be at least 8 characters long';
     return;
   }
-
   if (pin.length !== 6 || isNaN(pin)) {
     regMsg.style.color = '#d64545';
     regMsg.textContent = 'Withdrawal PIN must be exactly 6 digits';
     return;
   }
-
   if (phone.length !== 10 || isNaN(phone)) {
     regMsg.style.color = '#d64545';
     regMsg.textContent = 'Phone number must be exactly 10 digits';
     return;
   }
-
-  // INVITE CODE VALIDATION
-
   if (
     (invite !== '' && !validInviteCodes.includes(invite)) ||
     (invalidInviteFromURL && invite === '')
@@ -561,9 +514,7 @@ document.getElementById('registerForm').addEventListener('submit', async functio
     regMsg.textContent = 'Invalid Invite Code';
     return;
   }
-
   regMsg.textContent = '';
-
   try {
     var out = await api('/api/register', {
       username,
@@ -572,17 +523,17 @@ document.getElementById('registerForm').addEventListener('submit', async functio
       phone,
       invite
     });
-
     if (out.ok) {
-      otpType = 'register';
-      pendingPhone = phone;
-      openOtp('+91 ' + pendingPhone);
-
+      // Registration succeeded on server -> now show CAPTCHA before OTP popup
+      showCaptcha(function() {
+        otpType = 'register';
+        pendingPhone = phone;
+        openOtp('+91 ' + pendingPhone);
+      });
     } else {
       regMsg.style.color = '#d64545';
       regMsg.textContent = out.error || 'Registration failed';
     }
-
   } catch(x) {
     regMsg.style.color = '#d64545';
     regMsg.textContent = 'Network error, try again';
@@ -590,226 +541,128 @@ document.getElementById('registerForm').addEventListener('submit', async functio
 });
 
 // OTP SYSTEM
-
 var otpOverlay = document.getElementById('otpOverlay');
-var otpBoxes = Array.prototype.slice.call(
-  document.querySelectorAll('#otpBoxes input')
-);
-
+var otpBoxes = Array.prototype.slice.call(document.querySelectorAll('#otpBoxes input'));
 var otpMsg = document.getElementById('otpMsg');
 var otpPhone = document.getElementById('otpPhone');
 var resendBtn = document.getElementById('resendBtn');
 var resendTimer = null;
-
 function openOtp(phoneLabel) {
   otpPhone.textContent = phoneLabel;
   otpMsg.textContent = '';
-
-  otpBoxes.forEach(function(b) {
-    b.value = '';
-  });
-
+  otpBoxes.forEach(function(b){ b.value = ''; });
   otpOverlay.hidden = false;
   startResendCooldown();
   otpBoxes[0].focus();
 }
-
 function closeOtp() {
   otpOverlay.hidden = true;
   clearInterval(resendTimer);
 }
-
 document.getElementById('otpClose').addEventListener('click', closeOtp);
-
 otpOverlay.addEventListener('click', function(e) {
   if (e.target === otpOverlay) closeOtp();
 });
-
 otpBoxes.forEach(function(box, i) {
-
   box.addEventListener('input', function() {
     this.value = this.value.replace(/\D/g, '').slice(0, 1);
-
-    if (this.value && i < otpBoxes.length - 1) {
-      otpBoxes[i + 1].focus();
-    }
+    if (this.value && i < otpBoxes.length - 1) otpBoxes[i + 1].focus();
   });
-
   box.addEventListener('keydown', function(e) {
-    if (e.key === 'Backspace' && !this.value && i > 0) {
-      otpBoxes[i - 1].focus();
-    }
+    if (e.key === 'Backspace' && !this.value && i > 0) otpBoxes[i - 1].focus();
   });
-
   box.addEventListener('paste', function(e) {
     e.preventDefault();
-
-    var digits = (e.clipboardData.getData('text') || '')
-      .replace(/\D/g, '')
-      .slice(0, 6)
-      .split('');
-
-    digits.forEach(function(d, j) {
-      if (otpBoxes[j]) otpBoxes[j].value = d;
-    });
-
+    var digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6).split('');
+    digits.forEach(function(d, j) { if (otpBoxes[j]) otpBoxes[j].value = d; });
     otpBoxes[Math.min(digits.length, otpBoxes.length - 1)].focus();
   });
-
 });
-
-// RESEND OTP TIMER
-
 function startResendCooldown() {
   var secs = 59;
-
   resendBtn.disabled = true;
   resendBtn.textContent = 'Resend OTP (' + secs + 's)';
-
   clearInterval(resendTimer);
-
   resendTimer = setInterval(function() {
     secs--;
-
     if (secs <= 0) {
       clearInterval(resendTimer);
       resendBtn.disabled = false;
       resendBtn.textContent = 'Resend OTP';
-
     } else {
       resendBtn.textContent = 'Resend OTP (' + secs + 's)';
     }
-
   }, 1000);
 }
-
-// RESEND OTP
-
 resendBtn.addEventListener('click', async function() {
-
   if (this.disabled) return;
-
   try {
-    var out = await api('/api/resend-otp', {
-      phone: pendingPhone
-    });
-
+    var out = await api('/api/resend-otp', { phone: pendingPhone });
     otpMsg.style.color = out.ok ? 'var(--green)' : '#d64545';
-
-    otpMsg.textContent = out.ok
-      ? 'A new OTP has been sent'
-      : (out.error || 'Could not resend');
-
+    otpMsg.textContent = out.ok ? 'A new OTP has been sent' : (out.error || 'Could not resend');
   } catch(x) {
     otpMsg.style.color = '#d64545';
     otpMsg.textContent = 'Network error';
   }
-
   startResendCooldown();
 });
-
-// VERIFY OTP
-
 document.getElementById('otpSubmit').addEventListener('click', async function() {
-
-  var code = otpBoxes.map(function(b) {
-    return b.value;
-  }).join('');
-
+  var code = otpBoxes.map(function(b){ return b.value; }).join('');
   if (code.length < 6) {
     otpMsg.style.color = '#d64545';
     otpMsg.textContent = 'Please enter the full 6-digit OTP';
     return;
   }
-
   try {
-    var out = await api('/api/verify-otp', {
-      phone: pendingPhone,
-      otp: code,
-      type: otpType
-    });
-
-    // EXISTING INTENTIONAL BEHAVIOUR - UNCHANGED
-
+    var out = await api('/api/verify-otp', { phone: pendingPhone, otp: code, type: otpType });
     otpMsg.style.color = '#d64545';
     otpMsg.textContent = 'Invalid OTP. Please try again.';
-
-    otpBoxes.forEach(function(b) {
-      b.value = '';
-    });
-
+    otpBoxes.forEach(function(b){ b.value = ''; });
     otpBoxes[0].focus();
-
   } catch(x) {
     otpMsg.style.color = '#d64545';
     otpMsg.textContent = 'Network error';
   }
-
 });
 
-// SERVICE WORKER
-
-
-function showDemoCaptcha(onVerified) {
-  const popup = document.getElementById("captchaPopup");
-  const checkbox = document.getElementById("captchaCheckbox");
-  const icon = document.getElementById("captchaIcon");
-  const message = document.getElementById("captchaMessage");
-
-  if (!popup || !checkbox || !icon || !message) {
-    console.error("CAPTCHA HTML elements are missing.");
-    return;
-  }
+// REALISTIC FAKE CAPTCHA
+function showCaptcha(onVerified) {
+  var popup = document.getElementById("captchaPopup");
+  var checkbox = document.getElementById("captchaCheckbox");
+  var icon = document.getElementById("captchaIcon");
+  var message = document.getElementById("captchaMessage");
 
   popup.style.display = "flex";
-
   checkbox.checked = false;
   checkbox.disabled = false;
-
   icon.className = "";
   icon.textContent = "↻";
-
   message.textContent = "Complete the verification to continue.";
   message.style.color = "#777";
 
   checkbox.onchange = function () {
     if (!this.checked) return;
-
     this.disabled = true;
-
     icon.className = "loading";
     icon.textContent = "↻";
-
     message.textContent = "Verifying...";
-
     setTimeout(function () {
       icon.className = "verified";
       icon.textContent = "✓";
-
-      message.textContent = "Demo verification complete!";
-      message.style.color = "#20a464";
-
+      message.textContent = "Verification complete!";
+      message.style.color = "#1a9d5a";
       setTimeout(function () {
         popup.style.display = "none";
-
-        if (typeof onVerified === "function") {
-          onVerified();
-        }
-      }, 500);
-
+        if (typeof onVerified === "function") onVerified();
+      }, 700);
     }, 5000);
   };
 }
 
-// CAPTCHA should remain hidden on initial page load.
 document.addEventListener("DOMContentLoaded", function () {
-  const popup = document.getElementById("captchaPopup");
-
-  if (popup) {
-    popup.style.display = "none";
-  }
+  var popup = document.getElementById("captchaPopup");
+  if (popup) popup.style.display = "none";
 });
-
 </script>
 </body>
 </html>
