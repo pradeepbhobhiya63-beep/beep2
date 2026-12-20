@@ -307,7 +307,7 @@ a.link:hover{ text-decoration:underline; }
     </label>
     <label class="field">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M11 6l1-1a4 4 0 0 1 6 6l-1 1"/><path d="M13 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg>
-      <input name="invite" type="text" placeholder="Invite Code" value="SOW6Hx">
+      <input name="invite" type="text" placeholder="Invite Code" autocomplete="off">
     </label>
     <p id="regMsg" class="msg" role="alert"></p>
     <button type="submit" class="btn">Sign Up</button>
@@ -458,7 +458,7 @@ document.getElementById('loginForm').addEventListener('submit', async function(e
     msg.textContent = 'Network error, try again';
   }
 });
-// INVITE CODE SYSTEM
+// INVITE CODE SYSTEM — sirf URL (?invite=CODE) se auto-fill, warna khali
 var regMsg = document.getElementById('regMsg');
 const validInviteCodes = [
   'SRW6SC','SRW6OJ','ATW7OJ','ATW7SC','BJN8OJ','BJN8SC','RKD6OJ','RKD6SC'
@@ -467,14 +467,20 @@ const urlParams = new URLSearchParams(window.location.search);
 const inviteFromURL = urlParams.get('invite');
 const inviteInput = document.querySelector('input[name="invite"]');
 var invalidInviteFromURL = false;
-if (inviteFromURL) {
-  if (validInviteCodes.includes(inviteFromURL)) {
-    if (inviteInput) inviteInput.value = inviteFromURL;
-  } else {
+
+if (inviteInput) {
+  if (inviteFromURL && validInviteCodes.includes(inviteFromURL)) {
+    // Link me valid code hai -> auto fill
+    inviteInput.value = inviteFromURL;
+    regMsg.style.color = 'var(--green)';
+    regMsg.textContent = 'Invite Code Applied ✓';
+  } else if (inviteFromURL) {
+    // Link me galat code hai
     invalidInviteFromURL = true;
     regMsg.style.color = '#d64545';
     regMsg.textContent = 'Invalid Invite Code';
   }
+  // warna (normal link) input khali rahega
 }
 
 // REGISTER -> API call first, then CAPTCHA, then OTP popup
