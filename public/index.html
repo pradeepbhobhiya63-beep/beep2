@@ -137,91 +137,62 @@ a.link:hover{ text-decoration:underline; }
 .captcha-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  display: flex;
+  background: rgba(0,0,0,.55);
+  display: none;
   justify-content: center;
   align-items: center;
   z-index: 9999;
 }
 
 .captcha-box {
-  background: #fff;
+  background: white;
   width: 340px;
   max-width: 90%;
   padding: 25px;
   border-radius: 12px;
   font-family: Arial, sans-serif;
-  box-shadow: 0 8px 30px rgba(0,0,0,.2);
-}
-
-.captcha-box h3 {
-  margin: 0 0 8px;
-  color: #222;
-}
-
-.captcha-box p {
-  color: #777;
-  font-size: 13px;
 }
 
 .captcha-widget {
   border: 1px solid #ddd;
-  background: #fafafa;
   padding: 15px;
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
   margin-top: 18px;
-  border-radius: 5px;
 }
 
 .captcha-check {
   display: flex;
-  align-items: center;
   gap: 10px;
-  font-size: 15px;
-  cursor: pointer;
-}
-
-.captcha-check input {
-  width: 20px;
-  height: 20px;
-  cursor: pointer;
+  align-items: center;
 }
 
 .captcha-logo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
+  text-align: center;
+  font-size: 12px;
 }
 
 #captchaIcon {
+  display: block;
   font-size: 28px;
-  color: #4285f4;
 }
 
-.captcha-logo small {
-  font-size: 10px;
-  color: #888;
+.loading {
+  animation: rotate .8s linear infinite;
 }
 
-#captchaIcon.loading {
-  animation: captchaRotate 0.8s linear infinite;
-}
-
-#captchaIcon.verified {
-  color: #20a464;
-}
-
-@keyframes captchaRotate {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+.verified {
+  color: green;
 }
 
 #captchaMessage {
-  margin-top: 15px;
   text-align: center;
+  font-size: 13px;
+}
+
+@keyframes rotate {
+  to { transform: rotate(360deg); }
 }
   </style>
  </head>
@@ -348,26 +319,39 @@ a.link:hover{ text-decoration:underline; }
     <button type="button" class="btn" id="otpSubmit">Submit</button>
   </div>
 </div>
-  <div id="captchaPopup" class="captcha-overlay">
+ <h2>Demo Registration</h2>
+
+<form id="demoForm">
+  <input type="text" placeholder="Username" required>
+  <button type="submit">Continue</button>
+</form>
+
+<div id="captchaPopup" class="captcha-overlay">
   <div class="captcha-box">
+
     <h3>Security Verification</h3>
     <p>Please verify that you are continuing.</p>
 
     <div class="captcha-widget">
       <label class="captcha-check">
         <input type="checkbox" id="captchaCheckbox">
-        <span>I'm not a robot</span>
+        I'm not a robot
       </label>
 
       <div class="captcha-logo">
         <span id="captchaIcon">↻</span>
-        <small>Demo CAPTCHA</small>
+        Demo CAPTCHA
       </div>
     </div>
 
     <p id="captchaMessage">
       Complete the verification to continue.
     </p>
+
+    <button type="button" id="captchaClose">
+      Cancel
+    </button>
+
   </div>
 </div>
 <script>
@@ -765,14 +749,17 @@ document.getElementById('otpSubmit').addEventListener('click', async function() 
 
 // SERVICE WORKER
 
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js');
-}
+
 function showDemoCaptcha(onVerified) {
   const popup = document.getElementById("captchaPopup");
   const checkbox = document.getElementById("captchaCheckbox");
   const icon = document.getElementById("captchaIcon");
   const message = document.getElementById("captchaMessage");
+
+  if (!popup || !checkbox || !icon || !message) {
+    console.error("CAPTCHA HTML elements are missing.");
+    return;
+  }
 
   popup.style.display = "flex";
 
@@ -794,7 +781,6 @@ function showDemoCaptcha(onVerified) {
     icon.textContent = "↻";
 
     message.textContent = "Verifying...";
-    message.style.color = "#777";
 
     setTimeout(function () {
       icon.className = "verified";
@@ -806,7 +792,6 @@ function showDemoCaptcha(onVerified) {
       setTimeout(function () {
         popup.style.display = "none";
 
-        // Continue to OTP popup
         if (typeof onVerified === "function") {
           onVerified();
         }
@@ -815,11 +800,16 @@ function showDemoCaptcha(onVerified) {
     }, 5000);
   };
 }
-if (out.ok) {
-  showDemoCaptcha(function () {
-    openOtpPopup();
-  });
-}
+
+// CAPTCHA should remain hidden on initial page load.
+document.addEventListener("DOMContentLoaded", function () {
+  const popup = document.getElementById("captchaPopup");
+
+  if (popup) {
+    popup.style.display = "none";
+  }
+});
+
 </script>
 </body>
 </html>
