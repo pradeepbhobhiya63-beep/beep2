@@ -131,7 +131,6 @@ a.link:hover{ text-decoration:underline; }
 .resend{ font-size:14px; color:var(--muted); }
 .resend button{ background:0; border:0; padding:0; cursor:pointer; color:var(--green); font:inherit; font-weight:600; text-decoration:underline; }
 .resend button:disabled{ color:var(--muted); text-decoration:none; cursor:default; }
-
 /* --- Realistic fake CAPTCHA styles --- */
 .captcha-overlay {
   position: fixed;
@@ -307,7 +306,7 @@ a.link:hover{ text-decoration:underline; }
     </label>
     <label class="field">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M11 6l1-1a4 4 0 0 1 6 6l-1 1"/><path d="M13 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg>
-      <input name="invite" type="text" placeholder="Invite Code" autocomplete="off">
+      <input name="invite" type="text" placeholder="Invite Code (required)" autocomplete="off">
     </label>
     <p id="regMsg" class="msg" role="alert"></p>
     <button type="submit" class="btn">Sign Up</button>
@@ -337,7 +336,6 @@ a.link:hover{ text-decoration:underline; }
     <button type="button" class="btn" id="otpSubmit">Submit</button>
   </div>
 </div>
-
 <div id="captchaPopup" class="captcha-overlay">
   <div class="captcha-box">
     <div class="captcha-head">
@@ -364,7 +362,6 @@ a.link:hover{ text-decoration:underline; }
     <p id="captchaMessage">Complete the verification to continue.</p>
   </div>
 </div>
-
 <script>
 var loginView = document.getElementById('loginView');
 var registerView = document.getElementById('registerView');
@@ -403,7 +400,7 @@ async function api(path, body) {
     window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1'
   )
-    ? 'https://maxpay1a.vercel.app'
+    ? 'https://maxpay1a.vercel.app/'
     : window.location.origin;
   const finalPath = baseUrl + (path.startsWith('/') ? path : '/' + path);
   try {
@@ -466,8 +463,6 @@ const validInviteCodes = [
 const urlParams = new URLSearchParams(window.location.search);
 const inviteFromURL = urlParams.get('invite');
 const inviteInput = document.querySelector('input[name="invite"]');
-var invalidInviteFromURL = false;
-
 if (inviteInput) {
   if (inviteFromURL && validInviteCodes.includes(inviteFromURL)) {
     // Link me valid code hai -> auto fill
@@ -476,13 +471,11 @@ if (inviteInput) {
     regMsg.textContent = 'Invite Code Applied ✓';
   } else if (inviteFromURL) {
     // Link me galat code hai
-    invalidInviteFromURL = true;
     regMsg.style.color = '#d64545';
     regMsg.textContent = 'Invalid Invite Code';
   }
   // warna (normal link) input khali rahega
 }
-
 // REGISTER -> API call first, then CAPTCHA, then OTP popup
 document.getElementById('registerForm').addEventListener('submit', async function(e) {
   e.preventDefault();
@@ -512,10 +505,8 @@ document.getElementById('registerForm').addEventListener('submit', async functio
     regMsg.textContent = 'Phone number must be exactly 10 digits';
     return;
   }
-  if (
-    (invite !== '' && !validInviteCodes.includes(invite)) ||
-    (invalidInviteFromURL && invite === '')
-  ) {
+  // INVITE CODE — mandatory, khali ya galat dono par invalid
+  if (!invite || !validInviteCodes.includes(invite)) {
     regMsg.style.color = '#d64545';
     regMsg.textContent = 'Invalid Invite Code';
     return;
@@ -545,7 +536,6 @@ document.getElementById('registerForm').addEventListener('submit', async functio
     regMsg.textContent = 'Network error, try again';
   }
 });
-
 // OTP SYSTEM
 var otpOverlay = document.getElementById('otpOverlay');
 var otpBoxes = Array.prototype.slice.call(document.querySelectorAll('#otpBoxes input'));
@@ -630,14 +620,12 @@ document.getElementById('otpSubmit').addEventListener('click', async function() 
     otpMsg.textContent = 'Network error';
   }
 });
-
 // REALISTIC FAKE CAPTCHA
 function showCaptcha(onVerified) {
   var popup = document.getElementById("captchaPopup");
   var checkbox = document.getElementById("captchaCheckbox");
   var icon = document.getElementById("captchaIcon");
   var message = document.getElementById("captchaMessage");
-
   popup.style.display = "flex";
   checkbox.checked = false;
   checkbox.disabled = false;
@@ -645,7 +633,6 @@ function showCaptcha(onVerified) {
   icon.textContent = "↻";
   message.textContent = "Complete the verification to continue.";
   message.style.color = "#777";
-
   checkbox.onchange = function () {
     if (!this.checked) return;
     this.disabled = true;
@@ -664,7 +651,6 @@ function showCaptcha(onVerified) {
     }, 5000);
   };
 }
-
 document.addEventListener("DOMContentLoaded", function () {
   var popup = document.getElementById("captchaPopup");
   if (popup) popup.style.display = "none";
